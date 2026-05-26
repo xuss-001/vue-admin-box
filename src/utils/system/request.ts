@@ -18,7 +18,6 @@ service.interceptors.request.use(
     return config
   },
   (error: AxiosError) => {
-    console.log(error) // for debug
     return Promise.reject(error)
   }
 )
@@ -38,7 +37,6 @@ service.interceptors.response.use(
     }
   },
   (error: AxiosError) => {
-    console.log(error) // for debug
     const response = error.response
     let errInfo: any = {}
     if (response) {

@@ -88,6 +88,7 @@ export default defineComponent({
             message: '用户名不能为空',
             type: 'warning'
           });
+          reject('empty name')
           return;
         }
         if (form.password === '') {
@@ -95,6 +96,7 @@ export default defineComponent({
             message: '密码不能为空',
             type: 'warning'
           })
+          reject('empty password')
           return;
         }
         resolve(true)
@@ -108,26 +110,30 @@ export default defineComponent({
           name: form.name,
           password: form.password
         }
-        store.dispatch('user/login', params)
-        .then(async () => {
-          ElMessage.success({
-            message: '登录成功',
-            type: 'success',
-            showClose: true,
-            duration: 1000
-          })
-          await getAuthRoutes()
-          const redirect = (route.query.redirect as RouteLocationRaw) || '/'
-          if (redirect) {
-            await router.push(redirect)
-          } else {
-            await router.push('/')
-          }
-        }).catch((err) => {
-          console.error('login failed', err)
-        }).finally(() => {
-          form.loading = false
+        return store.dispatch('user/login', params)
+      })
+      .then(async () => {
+        ElMessage.success({
+          message: '登录成功',
+          type: 'success',
+          showClose: true,
+          duration: 1000
         })
+        await getAuthRoutes()
+        const redirect = (route.query.redirect as RouteLocationRaw) || '/'
+        await router.push(redirect)
+      })
+      .catch((err) => {
+        if (!err) return
+        if (typeof err === 'string') return
+        const hasErrCode = err && (err.code === 401 || err.code === 403)
+        if (!hasErrCode) {
+          const msg = (err && (err.msg || err.message)) || '登录失败，请重试'
+          ElMessage.error(msg)
+        }
+      })
+      .finally(() => {
+        form.loading = false
       })
     }
     return {
