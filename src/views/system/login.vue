@@ -104,7 +104,7 @@ export default defineComponent({
       checkForm()
       .then(() => {
         form.loading = true
-        let params = {
+        const params = {
           name: form.name,
           password: form.password
         }
@@ -116,9 +116,15 @@ export default defineComponent({
             showClose: true,
             duration: 1000
           })
-          location.reload()
-          // await getAuthRoutes()
-          // await router.push(route.query.redirect as RouteLocationRaw || '/')
+          await getAuthRoutes()
+          const redirect = (route.query.redirect as RouteLocationRaw) || '/'
+          if (redirect) {
+            await router.push(redirect)
+          } else {
+            await router.push('/')
+          }
+        }).catch((err) => {
+          console.error('login failed', err)
         }).finally(() => {
           form.loading = false
         })

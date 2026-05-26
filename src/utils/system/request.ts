@@ -1,4 +1,4 @@
-import axios , { AxiosError, AxiosRequestConfig, AxiosResponse, AxiosInstance } from 'axios'
+import axios, { AxiosError, AxiosRequestConfig, AxiosResponse, AxiosInstance } from 'axios'
 import store from '@/store'
 import { ElMessage } from 'element-plus'
 const baseURL: any = import.meta.env.VITE_BASE_URL
@@ -29,15 +29,32 @@ service.interceptors.response.use(
     if (res.code === 200) {
       return res
     } else {
-      showError(res)
+      showError({
+        code: res.code,
+        msg: res.msg || res.message,
+        message: res.message
+      })
       return Promise.reject(res)
     }
   },
-  (error: AxiosError)=> {
+  (error: AxiosError) => {
     console.log(error) // for debug
-    const badMessage: any = error.message || error
-    const code = parseInt(badMessage.toString().replace('Error: Request failed with status code ', ''))
-    showError({ code, message: badMessage })
+    const response = error.response
+    let errInfo: any = {}
+    if (response) {
+      errInfo = {
+        code: response.status,
+        msg: (response.data && (response.data as any).msg) || error.message,
+        message: (response.data && (response.data as any).message) || error.message
+      }
+    } else {
+      errInfo = {
+        code: undefined,
+        msg: error.message,
+        message: error.message
+      }
+    }
+    showError(errInfo)
     return Promise.reject(error)
   }
 )
@@ -45,8 +62,7 @@ service.interceptors.response.use(
 // 错误处理
 function showError(error: any) {
   // token过期，清除本地数据，并跳转至登录页面
-  if (error.code === 403) {
-    // to re-login
+  if (error.code === 401 || error.code === 403) {
     store.dispatch('user/loginOut')
   } else {
     ElMessage({
@@ -55,7 +71,6 @@ function showError(error: any) {
       duration: 3 * 1000
     })
   }
-  
 }
 
 export default service
