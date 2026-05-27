@@ -46,7 +46,7 @@ import type { Ref } from 'vue'
 import type { ElScrollbar } from 'element-plus'
 
 /** 引用vue系列函数 */
-import { defineComponent, computed, unref, watch, reactive, ref, nextTick } from 'vue'
+import { defineComponent, computed, unref, watch, reactive, ref, nextTick, onUnmounted } from 'vue'
 import { useStore } from 'vuex'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -55,6 +55,7 @@ import { ArrowDown, RefreshLeft, CircleClose, FullScreen } from '@element-plus/i
 
 import Item from './item.vue'
 import tabsHook from './tabsHook'
+import { TAB_CLOSE_NEXT_PATH_ATTR } from '@/utils/tab'
 
 export default defineComponent({
   components: {
@@ -81,9 +82,12 @@ export default defineComponent({
     watch(menuList, (newVal: []) => {
       tabsHook.setItem(newVal)
     }, { deep: true })
-    router.afterEach(() => {
+    const removeAfterEach = router.afterEach(() => {
       addMenu(route)
       initMenu(route)
+    })
+    onUnmounted(() => {
+      removeAfterEach()
     })
 
     // 全屏
@@ -102,7 +106,7 @@ export default defineComponent({
     function closeCurrentRoute() {
       if (route.path !== defaultMenu.path) {
         const tab = document.getElementById('vueAdminBoxTabCloseSelf')
-        const nextPath = tab?.getAttribute('nextpath')
+        const nextPath = tab?.getAttribute(TAB_CLOSE_NEXT_PATH_ATTR)
         delMenu(route, nextPath)
       }
     }
