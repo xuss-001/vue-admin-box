@@ -73,17 +73,14 @@ export default defineComponent({
     const contentFullScreen = computed(() => store.state.app.contentFullScreen)
     const currentDisabled = computed(() => route.path === defaultMenu.path)
 
-    let activeMenu: any = reactive({ path: '' })
+    let activeMenu = ref<any>({ path: '' })
     let menuList = ref(tabsHook.getItem())
     if (menuList.value.length === 0) { // 判断之前有没有调用过
       addMenu(defaultMenu)
     }
-    watch(menuList.value, (newVal: []) => {
-      tabsHook.setItem(newVal)
-    })
     watch(menuList, (newVal: []) => {
       tabsHook.setItem(newVal)
-    })
+    }, { deep: true })
     router.afterEach(() => {
       addMenu(route)
       initMenu(route)
@@ -95,16 +92,17 @@ export default defineComponent({
     }
     // 当前页面组件重新加载
     function pageReload() {
-      const self: any = route.matched[route.matched.length-1].instances.default
+      const lastMatched = route.matched?.[route.matched.length - 1]
+      const self = lastMatched?.instances?.default
 
-      self.handleReload();
+      self?.handleReload?.();
     }
 
     // 关闭当前标签，首页不关闭
     function closeCurrentRoute() {
       if (route.path !== defaultMenu.path) {
         const tab = document.getElementById('vueAdminBoxTabCloseSelf')
-        const nextPath = tab?.getAttribute('nextPath')
+        const nextPath = tab?.getAttribute('nextpath')
         delMenu(route, nextPath)
       }
     }
@@ -158,7 +156,7 @@ export default defineComponent({
         return
       }
       // 若删除的是当前页面，回到前一页，若为最后一页，则回到默认的首页
-      if (menu.path === activeMenu.path) {
+      if (menu.path === activeMenu.value.path) {
         const prePage = index - 1 > 0 ? menuList.value[index - 1] : { path: defaultMenu.path }
         router.push({ path: prePage.path, query: prePage.query || {} })
       }
@@ -166,7 +164,7 @@ export default defineComponent({
 
     // 初始化activeMenu
     function initMenu(menu: object) {
-      activeMenu = menu
+      activeMenu.value = menu
       nextTick(() => {
         setPosition()
       })
